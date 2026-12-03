@@ -15,6 +15,9 @@ const ACTIVE_STATES = ['pendiente', 'confirmada'];
  * @property {string} estado
  * @property {string} doctor
  * @property {string[]} especialidades
+ * @property {string|number|null} cmp
+ * @property {string|null} pabellon
+ * @property {string|number|null} numeroConsultorio
  * @property {string} centroSalud
  */
 
@@ -22,8 +25,8 @@ const ACTIVE_STATES = ['pendiente', 'confirmada'];
 const APPOINTMENT_FIELDS = `
    id, doctor, fecha, hora, estado,
    medico:doctor (
-      nombres, apaterno, amaterno,
-      consultorio (centro_medico (centro_medico)),
+      nombres, apaterno, amaterno, cmp,
+      consultorio (numero, pabellon, centro_medico (centro_medico)),
       doctor_especialidad (especialidad (especialidad))
    )
 `;
@@ -54,6 +57,9 @@ const mapAppointment = (appointment) => {
       estado: appointment.estado,
       doctor: fullName || 'Médico no disponible',
       especialidades: [...new Set(specialties)].sort(),
+      cmp: doctor?.cmp ?? null,
+      pabellon: doctor?.consultorio?.pabellon ?? null,
+      numeroConsultorio: doctor?.consultorio?.numero ?? null,
       centroSalud: doctor?.consultorio?.centro_medico?.centro_medico || 'Centro de salud no disponible',
    };
 };

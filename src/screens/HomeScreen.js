@@ -3,21 +3,81 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "../constants/styles";
 import { Feather, FontAwesome, FontAwesome5, FontAwesome6, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import HomeButtonItem from "../components/HomeButtonItem";
-import { useNavigation } from "@react-navigation/native";
-import { useEffect } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useCallback, useEffect, useState } from "react";
 import { useAppData } from "../context/AppDataContext";
+import { getPatientAppointments, canManageAppointment } from "../services/appointmentService";
+import { formatDate, formatTime } from "../helpers/Formatter";
 
 const user = {
    photo: 'https://images.ctfassets.net/h6goo9gw1hh6/2sNZtFAWOdP1lmQ33VwRN3/e40b6ea6361a1abe28f32e7910f63b66/1-intro-photo-final.jpg?w=1200&h=992&fl=progressive&q=70&fm=jpg'
 }
 
-const nextDate = {
-   doctor: 'Dr. Carlos Mendoza',
-   cpm: '48291',
-   date: 'Miércoles, 24 de Mayo',
-   time: '10:30 a.m.',
-   hospital: 'Hospital Nacional Edgardo Rebagliati Martins',
-   details: 'Pabellón Central - Consultorio 212'
+function NextAppointmentCard({ navigation }) {
+   const [appointment, setAppointment] = useState(/** @type {import('../services/appointmentService').PatientAppointment|null} */ (null));
+   const [status, setStatus] = useState('loading');
+
+   useFocusEffect(useCallback(() => {
+      const controller = new AbortController();
+      setStatus('loading');
+
+      async function loadAppointment() {
+         try {
+            const citas = await getPatientAppointments({ signal: controller.signal });
+            if (controller.signal.aborted) return;
+            setAppointment(citas.find(canManageAppointment) ?? null);
+            setStatus('ready');
+         } catch {
+            if (!controller.signal.aborted) setStatus('error');
+         }
+      }
+
+      void loadAppointment();
+      return () => controller.abort();
+   }, []));
+
+   if (status !== 'ready' || !appointment) {
+      return (
+         <View style={[styles.cardContainer, {marginBottom: 15}]}>
+            {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : (
+               <Text>{status === 'error' ? 'No se pudo cargar tu próxima cita.' : 'No tienes citas próximas.'}</Text>
+            )}
+         </View>
+      );
+   }
+
+   const locationDetails = [
+      appointment.pabellon,
+      appointment.numeroConsultorio != null && `Consultorio ${appointment.numeroConsultorio}`,
+   ].filter(Boolean).join(' · ');
+
+   return (
+      <View style={[styles.cardContainer, {marginBottom: 15}]}>
+         <View style={{flexDirection: 'row', gap: 15, marginBottom: 15, alignItems: 'center'}}>
+            <Ionicons color={colors.primary} name="person-circle-outline" size={40} />
+            <View style={{flex: 1}}>
+               <Text style={{fontSize: 16, fontWeight: 'bold'}}>{appointment.doctor}</Text>
+               {appointment.cmp != null && <Text style={{fontSize: 12, color: colors.input, fontWeight: '400'}}>CMP {appointment.cmp}</Text>}
+            </View>
+         </View>
+         <View style={styles.dateCardInfo}>
+            <MaterialIcons color={colors.primary} name="calendar-today" size={20} />
+            <Text style={{fontWeight: 'bold', fontSize: 13}}>{formatDate(appointment.fecha)}</Text>
+            <Text style={{color: colors.input}}>•</Text>
+            <Text style={{color: colors.primary, fontWeight: 'bold', fontSize: 13}}>{formatTime(appointment.hora)}</Text>
+         </View>
+         <View style={{flexDirection: 'row', gap: 10, marginBottom: 15}}>
+            <FontAwesome6 color={colors.primary} name="location-dot" size={20} />
+            <View style={{flex: 1}}>
+               <Text style={{fontWeight: 'bold', fontSize: 13}}>{appointment.centroSalud}</Text>
+               {locationDetails.length > 0 && <Text style={{fontSize: 13, color: colors.input}}>{locationDetails}</Text>}
+            </View>
+         </View>
+         <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('DetalleCita', { citaId: appointment.id })}>
+            <Text style={{textAlign: 'center', fontWeight: '700', fontSize: 15, color: 'white'}}>Ver Detalles</Text>
+         </TouchableOpacity>
+      </View>
+   );
 }
 
 export default function HomeScreen() {
@@ -116,31 +176,7 @@ export default function HomeScreen() {
                </TouchableOpacity>
             </View>
 
-            <View style={[styles.cardContainer, {marginBottom: 15}]}>
-               <View style={{flexDirection: 'row', gap: 15, marginBottom: 15, alignItems: 'center'}}>
-                  <Ionicons color={colors.primary} name="person-circle-outline" size={40} />
-                  <View>
-                     <Text style={{fontSize: 16, fontWeight: 'bold'}}>{nextDate.doctor}</Text>
-                     <Text style={{fontSize: 12, color: colors.input, fontWeight: '400'}}>CMP {nextDate.cpm}</Text>
-                  </View>
-               </View>
-               <View style={styles.dateCardInfo}>
-                  <MaterialIcons color={colors.primary} name="calendar-today" size={20} />
-                  <Text style={{fontWeight: 'bold', fontSize: 13}}>{nextDate.date}</Text>
-                  <Text style={{color: colors.input}}>•</Text>
-                  <Text style={{color: colors.primary, fontWeight: 'bold', fontSize: 13}}>{nextDate.time}</Text>
-               </View>
-               <View style={{flexDirection: 'row', gap: 10, marginBottom: 15}}>
-                  <FontAwesome6 color={colors.primary} name="location-dot" size={20} />
-                  <View>
-                     <Text style={{fontWeight: 'bold', fontSize: 13}}>{nextDate.hospital}</Text>
-                     <Text style={{fontSize: 13, color: colors.input}}>{nextDate.details}</Text>
-                  </View>
-               </View>
-               <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('DetalleCita')}>
-                  <Text style={{textAlign: 'center', fontWeight: '700', fontSize: 15, color: 'white'}}>Ver Detalles</Text>
-               </TouchableOpacity>
-            </View>
+            <NextAppointmentCard key={profile.id} navigation={navigation} />
 
             <View style={styles.cardContainer}>
                <View style={{flexDirection: 'row', gap: 10, marginBottom: 10}}>
