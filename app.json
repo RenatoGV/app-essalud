@@ -19,6 +19,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "522c3bb7-72ef-4de3-9fbe-6e5cdf697201"
+      }
+    },
+    "owner": "rengv"
   }
 }
