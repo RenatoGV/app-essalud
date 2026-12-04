@@ -1,4 +1,4 @@
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "../constants/styles";
 import { Feather, FontAwesome, FontAwesome5, FontAwesome6, Ionicons, MaterialIcons } from "@expo/vector-icons";
@@ -140,7 +140,7 @@ export default function HomeScreen() {
    ]
 
    return (
-      <SafeAreaView edges={['top']} style={styles.container}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
          <View style={styles.header}>
             <Text style={styles.logo}>Essalud</Text>
             <TouchableOpacity style={styles.photoContainer} onPress={() => navigation.navigate('Profile')}>
@@ -152,7 +152,7 @@ export default function HomeScreen() {
                
             </TouchableOpacity>
          </View>
-         <View style={styles.content}>
+         <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
             <Text style={styles.title}>Hola, {profile.nombres}</Text>
             <Text style={styles.subtitle}>¿Qué necesitas gestionar hoy?</Text>
             <View style={styles.grid}>
@@ -197,7 +197,7 @@ export default function HomeScreen() {
                   <Text style={{textAlign: 'center', fontWeight: '700', fontSize: 15, color: 'white'}}>Llamar gratis</Text>
                </TouchableOpacity>
             </View>
-         </View>
+         </ScrollView>
       </SafeAreaView>
       
    )
@@ -226,9 +226,12 @@ const styles = StyleSheet.create({
       borderRadius: 25,
       overflow: 'hidden'
    },
-   content: {
+   scroll: {
       flex: 1,
-      paddingHorizontal: 20
+   },
+   content: {
+      paddingHorizontal: 20,
+      paddingBottom: 20
    },
    title: {
       fontSize: 30,
